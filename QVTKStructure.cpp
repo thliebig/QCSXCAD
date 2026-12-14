@@ -778,9 +778,17 @@ void QVTKStructure::SetParallelProjection(bool val, bool render)
 void QVTKStructure::Set2DInteractionStyle(bool val, bool render)
 {
 	if (val)
-		GetRenderWindow()->GetInteractor()->SetInteractorStyle(vtkInteractorStyleRubberBand2DPlane::New());
+	{
+		vtkInteractorStyleRubberBand2DPlane *style = vtkInteractorStyleRubberBand2DPlane::New();
+		GetRenderWindow()->GetInteractor()->SetInteractorStyle(style);
+		style->Delete();	// drops our reference, the interactor keeps its own
+	}
 	else
-		GetRenderWindow()->GetInteractor()->SetInteractorStyle(vtkInteractorStyleTrackballCamera::New());
+	{
+		vtkInteractorStyleTrackballCamera *style = vtkInteractorStyleTrackballCamera::New();
+		GetRenderWindow()->GetInteractor()->SetInteractorStyle(style);
+		style->Delete();	// drops our reference, the interactor keeps its own
+	}
 
 	if (render)
 		GetRenderWindow()->GetInteractor()->Render();
@@ -831,6 +839,8 @@ void QVTKStructure::ExportView2Image()
 	//png_writer->SetQuality(100);
 	png_writer->SetFileName(filename.toStdString().c_str());
 	png_writer->Write();
+	png_writer->Delete();
+	filter->Delete();
 }
 
 void QVTKStructure::ExportProperty2PolyDataVTK(unsigned int uiID, QString filename, double scale)
