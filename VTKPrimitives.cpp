@@ -487,6 +487,12 @@ void VTKPrimitives::AddCylindricalShell(const double *dAxisStart, const double* 
 
 	ActorColl->AddItem(actor);
 	ren->AddActor(actor);
+
+	diskSource->Delete();
+	linearExtrusionFilter->Delete();
+	transform->Delete();
+	transformFilter->Delete();
+	mapper->Delete();
 }
 
 void VTKPrimitives::AddSphere(const double *dCenter, double fRadius, double *dRGB, double dOpacity, int iResolution, const double* tf_matrix)
@@ -681,6 +687,7 @@ void VTKPrimitives::AddRotationalPoly(const double *dCoords, unsigned int uiQtyC
 	points->Delete();
 	poly->Delete();
 	profile->Delete();
+	tf->Delete();
 	extrude->Delete();
 	transform->Delete();
 	transformFilter->Delete();
@@ -958,6 +965,7 @@ void VTKPrimitives::WritePolyData2STL(const char* filename, double scale)
 		transformFilter->Delete();
 	}
 
+	filter->Delete();
 	writer->Delete();
 }
 
@@ -1001,6 +1009,7 @@ void VTKPrimitives::WritePolyData2PLY(const char* filename, double scale)
 		transformFilter->Delete();
 	}
 
+	filter->Delete();
 	writer->Delete();
 }
 
