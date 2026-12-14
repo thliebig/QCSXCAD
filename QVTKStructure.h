@@ -19,6 +19,7 @@
 #define _QVTKSTRUCTURE_H_
 
 #include <QtGui>
+#include <QSet>
 
 #include "vtkVersion.h"
 #if VTK_MAJOR_VERSION>=9
@@ -38,6 +39,7 @@ class VTKPrimitives;
 class vtkObject;
 class vtkRectilinearGrid;
 class vtkStructuredGrid;
+class vtkInteractorStyleCAD;
 
 class QVTKStructure : public QObject
 {
@@ -80,6 +82,7 @@ public slots:
 
 	//! Enable/Disable 2D interaction style
 	void Set2DInteractionStyle(bool val, bool render=true);
+	void SetNavigationInteractionStyle(bool render=true);
 
 	void SaveCamData();
 	void RestoreCamData(bool render);
@@ -97,6 +100,11 @@ protected slots:
 	void RenderGridDir(int dir, unsigned int plane_pos);
 
 protected:
+	bool eventFilter(QObject *watched, QEvent *event) override;
+	bool ViewportHasFocus() const;
+
+	QSet<int> m_CapturedKeys;
+
 	typedef struct
 	{
 		VTKPrimitives* VTKProp;
@@ -115,6 +123,7 @@ protected:
 	bool AllowUpdate;
 
 	vtkRenderer *ren;
+	vtkInteractorStyleCAD *m_Navigation;
 
 	vtkAxesActor* Axes;
 

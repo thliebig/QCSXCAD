@@ -15,9 +15,12 @@
 *	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <QApplication>
 #include <QFileDialog>
+#include <QKeyEvent>
 
 #include "QVTKStructure.h"
+#include "vtkInteractorStyleCAD.h"
 
 #if VTK_MAJOR_VERSION>=9
   #include "QVTKOpenGLStereoWidget.h"
@@ -120,11 +123,20 @@ QVTKStructure::QVTKStructure()
 	AddAxes();
 	SetBackgroundColor(255,255,255);
 
+	m_Navigation = vtkInteractorStyleCAD::New();
+	m_Navigation->SetRenderer(ren);
+	GetRenderWindow()->GetInteractor()->SetInteractorStyle(m_Navigation);
+	if (qApp)
+		qApp->installEventFilter(this);
+
 	SetCallback(GetRenderWindow()->GetInteractor());
 }
 
 QVTKStructure::~QVTKStructure()
 {
+	if (qApp)
+		qApp->removeEventFilter(this);
+	m_Navigation->Delete();
 	clear();
 }
 
@@ -139,6 +151,13 @@ vtkRenderWindow* QVTKStructure::GetRenderWindow() const
 #else
 	return VTKWidget->GetRenderWindow();
 #endif
+}
+
+void QVTKStructure::SetNavigationInteractionStyle(bool render)
+{
+	GetRenderWindow()->GetInteractor()->SetInteractorStyle(m_Navigation);
+	if (render)
+		GetRenderWindow()->GetInteractor()->Render();
 }
 
 void QVTKStructure::AddAxes()
@@ -764,6 +783,36 @@ void QVTKStructure::RenderDiscMaterialModel()
 		}
 	}
 	GetRenderWindow()->GetInteractor()->Render();
+}
+
+bool QVTKStructure::ViewportHasFocus() const
+{
+	QWidget *focus = QApplication::focusWidget();
+	if (focus)
+		return focus == VTKWidget || VTKWidget->isAncestorOf(focus);
+	if (QApplication::activePopupWidget())
+		return false;
+	return QApplication::activeWindow() == VTKWidget->window();
+}
+
+bool QVTKStructure::eventFilter(QObject *watched, QEvent *event)
+{
+	if (event->type() == QEvent::KeyPress)
+	{
+		QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
+		if (ViewportHasFocus() && m_Navigation->HandleKeyEvent(keyEvent))
+		{
+			m_CapturedKeys.insert(keyEvent->key());
+			return true;
+		}
+	}
+	else if (event->type() == QEvent::KeyRelease)
+	{
+		QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
+		if (m_CapturedKeys.remove(keyEvent->key()))
+			return true;
+	}
+	return QObject::eventFilter(watched, event);
 }
 
 void QVTKStructure::SetParallelProjection(bool val, bool render)
