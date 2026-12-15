@@ -189,6 +189,7 @@ set( SOURCES
   export_x3d.cpp
   export_pov.cpp
   QCSXCAD_Global.cpp
+  vtkInteractorStyleCAD.cpp
   vtkInteractorStyleRubberBand2DPlane.cpp
 )
 
@@ -204,6 +205,7 @@ set(PUB_HEADERS
   QCSXCAD_Global.h
   export_x3d.h
   export_pov.h
+  vtkInteractorStyleCAD.h
   vtkInteractorStyleRubberBand2DPlane.h
 )
 

@@ -984,6 +984,7 @@ void QCSXCAD::View3D()
 	m_PPview->setDisabled(false);
 	StructureVTK->SetParallelProjection(m_PPview->isChecked(), false);
 	StructureVTK->Set2DInteractionStyle(false, false);
+	StructureVTK->SetNavigationInteractionStyle(false);
 	StructureVTK->RestoreCamData(true);
 }
 
