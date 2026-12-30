@@ -57,8 +57,7 @@ public:
 
 	virtual bool isGeometryValid();
 
-	virtual bool Write2XML(TiXmlNode* rootNode, bool parameterised=true);
-	virtual bool Write2XML(const char* file, bool parameterised=true);
+	using ContinuousStructure::Write2XML;
 	virtual bool Write2XML(QString file, bool parameterised=true);
 
 	virtual bool ReadFile(QString filename);

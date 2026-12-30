@@ -106,9 +106,9 @@ void export_X3D::save( QString filename )
 
 void export_X3D::export_properties( QDomElement Scene, std::vector<CSProperties*> properties, QDomElement Material )
 {
-	foreach( CSProperties* prop, properties )
+	for (CSProperties* prop : properties)
 	{
-		int size = prop->GetQtyPrimitives();
+		int size = static_cast<int>(prop->GetQtyPrimitives());
 		for( int i=0; i<size; i++ )
 		{
 			CSPrimitives *prim = prop->GetPrimitive(i);

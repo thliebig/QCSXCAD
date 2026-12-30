@@ -377,16 +377,6 @@ ParameterSet* QCSXCAD::GetParaSet()
 	return QParaSet;
 }
 
-bool QCSXCAD::Write2XML(TiXmlNode* rootNode, bool parameterised)
-{
-	return ContinuousStructure::Write2XML(rootNode,parameterised);
-}
-
-bool QCSXCAD::Write2XML(const char* file, bool parameterised)
-{
-	return ContinuousStructure::Write2XML(file,parameterised);
-}
-
 bool QCSXCAD::Write2XML(QString file, bool parameterised)
 {
 	return ContinuousStructure::Write2XML(file.toStdString().c_str(),parameterised);
@@ -560,7 +550,7 @@ void QCSXCAD::NewPrimitive(CSPrimitives* newPrim)
 {
 	if (GetQtyProperties()==0)
 	{
-		QMessageBox::question(this,tr("New Primitive"),tr("No Property available. You have to add one first!"),QMessageBox::Ok);
+		QMessageBox::question(this,tr("New Primitive"),tr("No Property available. You have to add one first!"),QMessageBox::Ok,QMessageBox::NoButton);
 		delete newPrim;
 		return;
 	}
@@ -587,7 +577,7 @@ void QCSXCAD::NewMetal()
 
 void QCSXCAD::NewExcitation()
 {
-	NewProperty(new CSPropExcitation(clParaSet,GetQtyPropertyType(CSProperties::EXCITATION)));
+	NewProperty(new CSPropExcitation(clParaSet,static_cast<unsigned int>(GetQtyPropertyType(CSProperties::EXCITATION))));
 }
 
 void QCSXCAD::NewChargeBox()
@@ -718,7 +708,7 @@ void QCSXCAD::ExportGeometry()
 	if (qFilename.isEmpty()) return;
 	if (!qFilename.endsWith(".xml")) qFilename+=".xml";
 
-	if (Write2XML(qFilename.toLatin1().data())==false) QMessageBox::warning(this,tr("Geometry Export"),tr("Unknown error occured! Geometry Export failed"),1,0);
+	if (Write2XML(qFilename.toLatin1().data())==false) QMessageBox::warning(this,tr("Geometry Export"),tr("Unknown error occured! Geometry Export failed"),QMessageBox::Ok,QMessageBox::NoButton);
 }
 
 void QCSXCAD::ExportGeometry_Povray()
@@ -731,8 +721,8 @@ void QCSXCAD::ExportGeometry_Povray()
 	pov.save( filename );
 
 	// start povray?
-	int ans = QMessageBox::question( 0, "Start Povray", "Should the file directly be rendered?", "Yes", "No", "", 0, 1 );
-	if (ans == 1)
+	int ans = QMessageBox::question( 0, "Start Povray", "Should the file directly be rendered?", QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes );
+	if (ans != QMessageBox::Yes)
 		return;
 
 	// start povray
@@ -775,7 +765,7 @@ void QCSXCAD::ExportGeometry(QString dirname, int type)
 		dirname = QFileDialog::getExistingDirectory(this, tr("Choose directory to save data"));
 	if (dirname.isEmpty())
 		return;
-	int QtyProp = GetQtyProperties();
+	int QtyProp = static_cast<int>(GetQtyProperties());
 	for (int i=0;i<QtyProp;++i)
 	{
 		CSProperties* prop = GetProperty(i);

@@ -36,7 +36,7 @@ class vtkAlgorithmOutput;
 
 #define _USE_MATH_DEFINES
 
-#define PI 3.141592654
+#include "CSPrimCylinder.h"  // PI
 
 class VTKPrimitives
 {

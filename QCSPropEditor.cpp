@@ -508,20 +508,15 @@ void QCSPropExcitationGB::GetValues()
 		FctLine[i]->setText(clProp->GetWeightFunction(i).c_str());
 }
 
-void QCSPropExcitationGB::TypeChanged(int index)
+void QCSPropExcitationGB::TypeChanged(int /*index*/)
 {
-	//enable/disable certain lines, depending on the excitation typez
-	switch (index)
-	{
-	default:
-		Excitation[0]->setEnabled(true & QCSX_Settings.GetEdit());
-		Excitation[1]->setEnabled(true & QCSX_Settings.GetEdit());
-		Excitation[2]->setEnabled(true & QCSX_Settings.GetEdit());
-		FctLine[0]->setEnabled(true & QCSX_Settings.GetEdit());
-		FctLine[1]->setEnabled(true & QCSX_Settings.GetEdit());
-		FctLine[2]->setEnabled(true & QCSX_Settings.GetEdit());
-		break;
-	}
+	//all lines are used by every excitation type
+	Excitation[0]->setEnabled(true & QCSX_Settings.GetEdit());
+	Excitation[1]->setEnabled(true & QCSX_Settings.GetEdit());
+	Excitation[2]->setEnabled(true & QCSX_Settings.GetEdit());
+	FctLine[0]->setEnabled(true & QCSX_Settings.GetEdit());
+	FctLine[1]->setEnabled(true & QCSX_Settings.GetEdit());
+	FctLine[2]->setEnabled(true & QCSX_Settings.GetEdit());
 }
 
 /***************************QCSPropChargeBoxGB**************************************/

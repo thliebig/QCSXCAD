@@ -52,7 +52,7 @@
 #include "vtkFloatArray.h"
 #include "vtkPointData.h"
 #include "vtkTransform.h"
-#include "vtkTransformPolyDataFilter.h"
+#include "vtkTransformFilter.h"
 #include "vtkCollectionIterator.h"
 #include "vtkConeSource.h"
 #include "vtkTubeFilter.h"
@@ -398,7 +398,7 @@ void VTKPrimitives::AddCylinder(const double *dCenter, const double *dExtrusionV
 	//if (length==0) { fprintf(stderr," Error Cylinder Extrusion Vector ist Zero.. Abort..."); exit(1); } 
 	vtkCylinderSource *Source = vtkCylinderSource::New();
 	vtkTransform *transform = vtkTransform::New();
-	vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 	Source->SetResolution(iResolution);
 	Source->SetRadius(fRadius);
 	Source->SetHeight(length);
@@ -460,7 +460,7 @@ void VTKPrimitives::AddCylindricalShell(const double *dAxisStart, const double* 
 	if (tf_matrix)
 		transform->Concatenate( tf_matrix );
 
-	vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 	transformFilter->SetInputConnection( linearExtrusionFilter->GetOutputPort() );
 	transformFilter->SetTransform( transform );
 
@@ -550,7 +550,7 @@ void VTKPrimitives::AddArrow(double *dStart, double *dEnd, double *dRGB, double 
 	if (length==0) { fprintf(stderr," Error Arrow Length ist Zero.. Abort..."); exit(1); } 
 	vtkArrowSource *Source = vtkArrowSource::New();
 	vtkTransform *transform = vtkTransform::New();
-	vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 	Source->SetTipResolution(iResolution);
 	Source->SetShaftResolution(iResolution);
 	Source->SetTipLength(0.15);
@@ -588,7 +588,7 @@ void VTKPrimitives::AddLabel(char *cText, double *dCoords, double *dRGB, double 
 	vtkFollower *Actor = vtkFollower::New();
 	text->SetText(cText);
 
-	vtkTransformPolyDataFilter* filter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter* filter = vtkTransformFilter::New();
 	vtkTransform* vtrans = vtkTransform::New();
 #if VTK_MAJOR_VERSION>=6
 	filter->SetInputConnection(text->GetOutputPort());
@@ -629,8 +629,8 @@ void VTKPrimitives::AddRotationalPoly(const double *dCoords, unsigned int uiQtyC
 	vtkRotationalExtrusionFilter *extrude = vtkRotationalExtrusionFilter::New();
 	vtkTransform *transform = vtkTransform::New();
 	vtkTransform *InvTransform = vtkTransform::New();
-	vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
-	vtkTransformPolyDataFilter *InvTransformFilter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter *transformFilter = vtkTransformFilter::New();
+	vtkTransformFilter *InvTransformFilter = vtkTransformFilter::New();
 
 	vector[0]=fRotAxis[1]-fRotAxis[0];
 	vector[1]=fRotAxis[3]-fRotAxis[2];
@@ -702,7 +702,7 @@ void VTKPrimitives::AddRotationalSolid(const double *dPoint, double fRadius, con
 	vtkPolyData *profile = vtkPolyData::New();
 	vtkRotationalExtrusionFilter *extrude = vtkRotationalExtrusionFilter::New();
 	vtkTransform *transform = vtkTransform::New();
-	vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 
 	double vector[3]={0,0,0},start[3]={0,0,0},Footpoint[3]={0,0,0};
 	vector[0]=fRotAxis[1]-fRotAxis[0];
@@ -794,7 +794,7 @@ void VTKPrimitives::AddSTLObject(const char *Filename, double *dCenter, double *
 
 vtkActor* VTKPrimitives::AddPolyData(vtkPolyData* polydata, double *dRGB, double dOpacity, const double* tf_matrix)
 {
-	vtkTransformPolyDataFilter* filter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter* filter = vtkTransformFilter::New();
 	vtkTransform* vtrans = vtkTransform::New();
 #if VTK_MAJOR_VERSION>=6
 	filter->SetInputData(polydata);
@@ -808,7 +808,7 @@ vtkActor* VTKPrimitives::AddPolyData(vtkPolyData* polydata, double *dRGB, double
 #if VTK_MAJOR_VERSION>=6
 	m_PolyDataCollection->AddInputConnection(filter->GetOutputPort());
 #else
-	m_PolyDataCollection->AddInput(filter->GetOutput());
+	m_PolyDataCollection->AddInput(filter->GetPolyDataOutput());
 #endif
 
 	vtkPolyDataMapper *Mapper = vtkPolyDataMapper::New();
@@ -837,7 +837,7 @@ vtkActor* VTKPrimitives::AddPolyData(vtkPolyData* polydata, double *dRGB, double
 
 vtkActor* VTKPrimitives::AddPolyData(vtkAlgorithmOutput* polydata_port, double *dRGB, double dOpacity, const double* tf_matrix)
 {
-	vtkTransformPolyDataFilter* filter = vtkTransformPolyDataFilter::New();
+	vtkTransformFilter* filter = vtkTransformFilter::New();
 	vtkTransform* vtrans = vtkTransform::New();
 	filter->SetInputConnection(polydata_port);
 	if (tf_matrix)
@@ -847,7 +847,7 @@ vtkActor* VTKPrimitives::AddPolyData(vtkAlgorithmOutput* polydata_port, double *
 #if VTK_MAJOR_VERSION>=6
 	m_PolyDataCollection->AddInputConnection(filter->GetOutputPort());
 #else
-	m_PolyDataCollection->AddInput(filter->GetOutput());
+	m_PolyDataCollection->AddInput(filter->GetPolyDataOutput());
 #endif
 
 	vtkPolyDataMapper *Mapper = vtkPolyDataMapper::New();
@@ -902,7 +902,7 @@ void VTKPrimitives::WritePolyData2File(const char* filename, double scale)
 	else
 	{
 		vtkTransform *transform = vtkTransform::New();
-		vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+		vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 
 #if VTK_MAJOR_VERSION>=6
 		transformFilter->SetInputConnection(m_PolyDataCollection->GetOutputPort());
@@ -915,7 +915,7 @@ void VTKPrimitives::WritePolyData2File(const char* filename, double scale)
 #if VTK_MAJOR_VERSION>=6
 		writer->SetInputConnection(transformFilter->GetOutputPort());
 #else
-		writer->SetInput(transformFilter->GetOutput());
+		writer->SetInput(transformFilter->GetPolyDataOutput());
 #endif
 		writer->Write();
 
@@ -948,7 +948,7 @@ void VTKPrimitives::WritePolyData2STL(const char* filename, double scale)
 	else
 	{
 		vtkTransform *transform = vtkTransform::New();
-		vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+		vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 
 		transformFilter->SetInputConnection(filter->GetOutputPort());
 		transform->Scale(scale,scale,scale);
@@ -957,7 +957,7 @@ void VTKPrimitives::WritePolyData2STL(const char* filename, double scale)
 #if VTK_MAJOR_VERSION>=6
 		writer->SetInputConnection(transformFilter->GetOutputPort());
 #else
-		writer->SetInput(transformFilter->GetOutput());
+		writer->SetInput(transformFilter->GetPolyDataOutput());
 #endif
 		writer->Write();
 
@@ -992,7 +992,7 @@ void VTKPrimitives::WritePolyData2PLY(const char* filename, double scale)
 	else
 	{
 		vtkTransform *transform = vtkTransform::New();
-		vtkTransformPolyDataFilter *transformFilter = vtkTransformPolyDataFilter::New();
+		vtkTransformFilter *transformFilter = vtkTransformFilter::New();
 
 		transformFilter->SetInputConnection(filter->GetOutputPort());
 		transform->Scale(scale,scale,scale);
@@ -1001,7 +1001,7 @@ void VTKPrimitives::WritePolyData2PLY(const char* filename, double scale)
 #if VTK_MAJOR_VERSION>=6
 		writer->SetInputConnection(transformFilter->GetOutputPort());
 #else
-		writer->SetInput(transformFilter->GetOutput());
+		writer->SetInput(transformFilter->GetPolyDataOutput());
 #endif
 		writer->Write();
 

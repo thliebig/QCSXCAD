@@ -275,7 +275,7 @@ void QCSPrimBoxLayout::SetValues()
 	bool bOk;
 	double dVal;
 	QString line;
-	for (size_t i=0; i< 6; ++i)
+	for (int i=0; i< 6; ++i)
 	{
 		line=Lines[i]->text();
 		dVal=line.toDouble(&bOk);
@@ -287,7 +287,7 @@ void QCSPrimBoxLayout::SetValues()
 void QCSPrimBoxLayout::GetValues()
 {
 	ParameterScalar* ps;
-	for (size_t i=0; i< 6; ++i)
+	for (int i=0; i< 6; ++i)
 	{
 		ps=clBox->GetCoordPS(i);
 		if (ps->GetMode()) Lines[i]->setText(ps->GetString().c_str());
@@ -325,7 +325,7 @@ void QCSPrimSphereLayout::SetValues()
 	bool bOk;
 	double dVal;
 	QString line;
-	for (size_t i=0; i< 3; ++i)
+	for (int i=0; i< 3; ++i)
 	{
 		line=Lines[i]->text();
 		dVal=line.toDouble(&bOk);
@@ -344,7 +344,7 @@ void QCSPrimSphereLayout::SetValues()
 void QCSPrimSphereLayout::GetValues()
 {
 	ParameterScalar* ps;
-	for (size_t i=0; i< 3; ++i)
+	for (int i=0; i< 3; ++i)
 	{
 		ps=clSphere->GetCoordPS(i);
 		if (ps->GetMode()) Lines[i]->setText(ps->GetString().c_str());
@@ -395,7 +395,7 @@ void QCSPrimCylinderLayout::SetValues()
 	bool bOk;
 	double dVal;
 	QString line;
-	for (size_t i=0; i< 6; ++i)
+	for (int i=0; i< 6; ++i)
 	{
 		line=Lines[i]->text();
 		dVal=line.toDouble(&bOk);
@@ -414,7 +414,7 @@ void QCSPrimCylinderLayout::SetValues()
 void QCSPrimCylinderLayout::GetValues()
 {
 	ParameterScalar* ps;
-	for (size_t i=0; i< 6; ++i)
+	for (int i=0; i< 6; ++i)
 	{
 		ps=clCylinder->GetCoordPS(i);
 		if (ps->GetMode()) Lines[i]->setText(ps->GetString().c_str());
@@ -629,7 +629,7 @@ void QCSPrimPolygonLayout::GetValues()
 	QStringList strListX;
 	QStringList strListY;
 	
-	for (size_t i=0; i<clPoly->GetQtyCoords(); ++i)
+	for (int i=0; i<static_cast<int>(clPoly->GetQtyCoords()); ++i)
 	{
 		ps=clPoly->GetCoordPS(2*i);
 		if (ps)
@@ -723,7 +723,7 @@ void QCSPrimUserDefinedLayout::SetValues()
 	double dVal;
 	QString line;
 	ParameterScalar* ps;
-	for (size_t i=0; i< 3; ++i)
+	for (int i=0; i< 3; ++i)
 	{
 		ps=clUserDef->GetCoordShiftPS(i);
 		line=CoordShift[i]->text();
@@ -739,7 +739,7 @@ void QCSPrimUserDefinedLayout::GetValues()
 	FunctionLine->setText(clUserDef->GetFunction());
 	
 	ParameterScalar* ps;
-	for (size_t i=0; i< 3; ++i)
+	for (int i=0; i< 3; ++i)
 	{
 		ps=clUserDef->GetCoordShiftPS(i);
 		if (ps==NULL) return;

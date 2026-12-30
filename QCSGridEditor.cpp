@@ -293,7 +293,7 @@ void QCSGridEditor::BuildHomogenDisc()
 		lay->addWidget(BoxLine[2*i+1],i+2,2);
 		Nodes[i] = new QSpinBox();
 		Nodes[i]->setRange(1,9999);
-		Nodes[i]->setValue(clGrid->GetQtyLines(i));
+		Nodes[i]->setValue(static_cast<int>(clGrid->GetQtyLines(i)));
 		lay->addWidget(Nodes[i],i+2,3);
 		Check[i]->setChecked(true);
 	}
@@ -563,13 +563,13 @@ void QCSGridEditor::Update()
 	clGrid->Sort(0);
 	clGrid->Sort(1);
 	clGrid->Sort(2);
-	for (size_t i=0;i<3;++i)
+	for (int i=0;i<3;++i)
 	{
 		SimBox.at(2*i)->setText(QString("%1").arg(clGrid->GetLine(i,0)));
 		SimBox.at(2*i+1)->setText(QString("%1").arg(clGrid->GetLine(i,clGrid->GetQtyLines(i)-1)));
 		NodeQty.at(i)->setText(QString("%1").arg(clGrid->GetQtyLines(i)));
 		m_DirNames[i]->setText(GetDirName(i));
-		m_PlanePos[i]->setRange(0,clGrid->GetQtyLines(i)-1);
+		m_PlanePos[i]->setRange(0,static_cast<int>(clGrid->GetQtyLines(i))-1);
 		m_NormNames[i]->setText(GetNormName(i)+ tr(" plane: "));
 	}
 	SetGridPlaneX(m_PlanePos[0]->value());

@@ -232,7 +232,7 @@ void QVTKStructure::RenderGrid()
 
 		for (int n=0;n<3;++n)
 		{
-			iQty[n]=CSGrid->GetQtyLines(n);
+			iQty[n]=static_cast<int>(CSGrid->GetQtyLines(n));
 			Coords[n]=vtkDoubleArray::New();
 			for (int m=0;m<iQty[n];++m) Coords[n]->InsertNextValue(CSGrid->GetLine(n,m));
 		}
@@ -335,7 +335,7 @@ void QVTKStructure::RenderGridDir(int dir, unsigned int plane_pos)
 	int uiQty[3];
 
 	for (int n=0;n<3;++n)
-		uiQty[n]=CSGrid->GetQtyLines(n);
+		uiQty[n]=static_cast<int>(CSGrid->GetQtyLines(n));
 	if ((int)plane_pos>=uiQty[dir])
 	{
 		std::cerr << "QVTKStructure::RenderGridDir: requested plane postion is out of range, resetting to max value!" << std::endl;
@@ -509,12 +509,12 @@ void QVTKStructure::RenderGeometry()
 	}
 	LayerPrimitives.clear();
 	if (clCS==NULL) return;
-	int QtyProp=clCS->GetQtyProperties();
+	int QtyProp=static_cast<int>(clCS->GetQtyProperties());
 	for (int i=0;i<QtyProp;++i)
 	{
 		CSProperties* prop = clCS->GetProperty(i);
 		if (prop==NULL) return;
-		int QtyPrim=prop->GetQtyPrimitives();
+		int QtyPrim=static_cast<int>(prop->GetQtyPrimitives());
 		if (QtyPrim>0)
 		{
 			VTKLayerStruct layStruct;
@@ -611,7 +611,7 @@ void QVTKStructure::RenderGeometry()
 					double elev = poly->GetElevation();
 					int nP = (normDir+1)%3;
 					int nPP = (normDir+2)%3;
-					int nrPts = poly->GetQtyCoords();
+					int nrPts = static_cast<int>(poly->GetQtyCoords());
 					double* dCoords = new double[3*nrPts];
 					for (int n=0;n<nrPts;++n)
 					{

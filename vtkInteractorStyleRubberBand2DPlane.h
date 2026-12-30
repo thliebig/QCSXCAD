@@ -24,9 +24,9 @@ class vtkInteractorStyleRubberBand2DPlane : public vtkInteractorStyleRubberBand2
 {
 public:
 	static vtkInteractorStyleRubberBand2DPlane *New();
-	vtkTypeMacro(vtkInteractorStyleRubberBand2DPlane, vtkInteractorStyle);
+	vtkTypeMacro(vtkInteractorStyleRubberBand2DPlane, vtkInteractorStyle)
 
-	virtual void OnMouseMove();
+	void OnMouseMove() override;
 
 protected:
 	vtkInteractorStyleRubberBand2DPlane();
