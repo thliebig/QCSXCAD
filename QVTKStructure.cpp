@@ -726,7 +726,7 @@ void QVTKStructure::RenderDiscMaterialModel()
 		{
 			// the surface in mesh coordinates, scale and transform are applied below
 			std::vector<double> coords;
-			std::vector<int> quads;
+			std::vector<unsigned int> quads;
 			if (!dm_prop->GetPolyDataModel(coords, quads, false))
 				continue;
 			vtkPoints* points = vtkPoints::New();
@@ -736,7 +736,9 @@ void QVTKStructure::RenderDiscMaterialModel()
 			vtkCellArray* poly = vtkCellArray::New();
 			for (size_t n=0;n<quads.size();n+=4)
 			{
-				vtkIdType ids[4] = {quads[n], quads[n+1], quads[n+2], quads[n+3]};
+				vtkIdType ids[4];
+				for (int i=0;i<4;++i)
+					ids[i] = static_cast<vtkIdType>(quads[n+i]);
 				poly->InsertNextCell(4, ids);
 			}
 			vtkPolyData* polydata = vtkPolyData::New();
