@@ -15,6 +15,8 @@
 *	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <algorithm>
+
 #include <QFileDialog>
 
 #include "QVTKStructure.h"
@@ -72,24 +74,54 @@
 #include "vtkInteractorStyleRubberBand2DPlane.h"
 #include <vtkInteractorStyleRubberBand2D.h>
 
-#include "CSPrimPoint.h"
-#include "CSPrimBox.h"
-#include "CSPrimMultiBox.h"
-#include "CSPrimSphere.h"
-#include "CSPrimSphericalShell.h"
-#include "CSPrimCylinder.h"
-#include "CSPrimCylindricalShell.h"
-#include "CSPrimPolygon.h"
-#include "CSPrimLinPoly.h"
-#include "CSPrimRotPoly.h"
-#include "CSPrimPolyhedron.h"
-#include "CSPrimCurve.h"
 #include "CSPrimWire.h"
-#include "CSPrimUserDefined.h"
 
 #include "CSPropDiscMaterial.h"
 
-#include "CSTransform.h"
+namespace
+{
+//! The largest distance of curves and curved surfaces from their segments and triangles, from the size of
+//! the geometry: a circle of that size gets 128 segments, one 20 times smaller 32, the smallest ones 16.
+double SurfaceTolerance(ContinuousStructure* CS)
+{
+	std::vector<double> vertices;
+	std::vector<unsigned int> triangles, lines;
+	for (CSPrimitives* prim : CS->GetAllPrimitives())
+	{
+		// a polyhedron has no curves and may be large
+		if ((prim->GetType()==CSPrimitives::POLYHEDRON) || (prim->GetType()==CSPrimitives::POLYHEDRONREADER))
+			continue;
+		prim->GetTriangles(vertices, triangles, 0);   // 16 segments a turn
+		prim->GetLines(vertices, lines, 0);
+		prim->GetPoints(vertices);
+	}
+	double size = 0;
+	for (int n=0;n<3;++n)
+	{
+		double min = 0, max = 0;
+		for (size_t i=n;i<vertices.size();i+=3)
+		{
+			min = (i==(size_t)n) ? vertices[i] : std::min(min, vertices[i]);
+			max = (i==(size_t)n) ? vertices[i] : std::max(max, vertices[i]);
+		}
+		size = std::max(size, max-min);
+	}
+	return size/2000;
+}
+
+//! Cells of \a num points each, from the point indices \a ids
+vtkCellArray* Cells(const std::vector<unsigned int>& ids, int num)
+{
+	vtkCellArray* cells = vtkCellArray::New();
+	for (size_t i=0;i<ids.size();i+=num)
+	{
+		cells->InsertNextCell(num);
+		for (int c=0;c<num;++c)
+			cells->InsertCellPoint(ids[i+c]);
+	}
+	return cells;
+}
+}
 
 QVTKStructure::QVTKStructure()
 {
@@ -101,7 +133,6 @@ QVTKStructure::QVTKStructure()
 	m_Struct_Grid = NULL;
 	m_CamData = NULL;
 
-	iResolution=32;
 	AllowUpdate=true;
 
 #if VTK_MAJOR_VERSION>=9
@@ -509,6 +540,8 @@ void QVTKStructure::RenderGeometry()
 	}
 	LayerPrimitives.clear();
 	if (clCS==NULL) return;
+	// one tolerance for all, before the properties are drawn
+	double tol = SurfaceTolerance(clCS);
 	int QtyProp=static_cast<int>(clCS->GetQtyProperties());
 	for (int i=0;i<QtyProp;++i)
 	{
@@ -529,187 +562,42 @@ void QVTKStructure::RenderGeometry()
 			{
 				CSPrimitives* prim = prop->GetPrimitive(n);
 				if (prim==NULL) return;
-				CoordinateSystem primCS = prim->GetCoordinateSystem();
-				CSTransform* transform = prim->GetTransform();
-				double* transform_matrix = NULL;
-				if (transform)
-					transform_matrix = transform->GetMatrix();
-				if (primCS==UNDEFINED_CS)
-					primCS=clCS->GetCoordInputType();
-				switch (prim->GetType())
+				// CSXCAD's geometry: the shape as IsInside() has it, in Cartesian coordinates and with the
+				// transformation applied. What has no surface comes as lines or points; a multi box may
+				// give all three.
+				std::vector<double> vertices;
+				std::vector<unsigned int> triangles, lines, verts;
+				prim->GetTriangles(vertices, triangles, tol);
+				prim->GetLines(vertices, lines, tol);
+				const size_t first_point = vertices.size()/3;
+				prim->GetPoints(vertices);
+				for (size_t v=first_point; v<vertices.size()/3; ++v)
+					verts.push_back(v);
+				if (vertices.empty())
 				{
-				case CSPrimitives::BOX:
-				{
-					CSPrimBox* box = prim->ToBox();
-					if (primCS==CARTESIAN)
-						vtkPrims->AddCube(box->GetStartCoord()->GetCartesianCoords(),box->GetStopCoord()->GetCartesianCoords(),rgb,(double)col.a/255.0,transform_matrix);
-					else if (primCS==CYLINDRICAL)
-						vtkPrims->AddCylindricalCube(box->GetStartCoord()->GetCylindricalCoords(),box->GetStopCoord()->GetCylindricalCoords(),rgb,(double)col.a/255.0,transform_matrix);
-					break;
-				}
-				case CSPrimitives::MULTIBOX:
-				{
-					CSPrimMultiBox* multibox = prim->ToMultiBox();
-					int qtyPts=multibox->GetQtyBoxes()*2;
-					double *coords = new double[qtyPts*3];
-					for (int a=0;a<qtyPts;a=a+2)
-					{
-						coords[a]=multibox->GetCoord(3*a);
-						coords[a+1]=multibox->GetCoord(3*a+1);
-						coords[qtyPts+a]=multibox->GetCoord(3*a+2);
-						coords[qtyPts+a+1]=multibox->GetCoord(3*a+3);
-						coords[2*qtyPts+a]=multibox->GetCoord(3*a+4);
-						coords[2*qtyPts+a+1]=multibox->GetCoord(3*a+5);
-					}
-					vtkPrims->AddDisc(coords,qtyPts,rgb,(double)col.a/255.0,transform_matrix);
-					delete[] coords;
-					break;
-				}
-				case CSPrimitives::SPHERE:
-				{
-					CSPrimSphere* sphere = prim->ToSphere();
-					vtkPrims->AddSphere(sphere->GetCenter()->GetCartesianCoords(),sphere->GetRadius(),rgb,(double)col.a/255.0,iResolution,transform_matrix);
-					break;
-				}
-				case CSPrimitives::SPHERICALSHELL:
-				{
-					CSPrimSphericalShell* sphereshell = prim->ToSphericalShell();
-					const double* center = sphereshell->GetCenter()->GetCartesianCoords();
-					const double radius = sphereshell->GetRadius();
-					const double shellWidth = sphereshell->GetShellWidth();
-					vtkPrims->AddSphericalShell(center, radius-shellWidth/2, radius+shellWidth/2, rgb, (double)col.a/255.0, iResolution, transform_matrix);
-					break;
-				}
-				case CSPrimitives::CYLINDER:
-				{
-					CSPrimCylinder* cylinder = prim->ToCylinder();
-					vtkPrims->AddCylinder2(cylinder->GetAxisStartCoord()->GetCartesianCoords(),cylinder->GetAxisStopCoord()->GetCartesianCoords(),cylinder->GetRadius(),rgb,(double)col.a/255.0,iResolution,transform_matrix);
-					break;
-				}
-				case CSPrimitives::CYLINDRICALSHELL:
-				{
-					CSPrimCylindricalShell* cylinder = prim->ToCylindricalShell();
-					const double* start = cylinder->GetAxisStartCoord()->GetCartesianCoords();
-					const double* stop  = cylinder->GetAxisStopCoord()->GetCartesianCoords();
-					const double radius = cylinder->GetRadius();
-					const double shellWidth = cylinder->GetShellWidth();
-					vtkPrims->AddCylindricalShell( start, stop, radius-shellWidth/2, radius+shellWidth/2, rgb, (double)col.a/255.0, iResolution, transform_matrix );
-					break;
-				}
-				case CSPrimitives::POLYGON:
-				case CSPrimitives::LINPOLY:
-				case CSPrimitives::ROTPOLY:
-				{
-					// only a rotational polygon is curved: iResolution segments per turn at its largest radius
-					double tol = 0;
-					if (prim->GetType()==CSPrimitives::ROTPOLY)
-					{
-						CSPrimRotPoly* rot = prim->ToRotPoly();
-						// the profile coordinate square to the rotation axis
-						int radial = (rot->GetRotAxisDir()==(rot->GetNormDir()+1)%3) ? 1 : 0;
-						double rmax = 0;
-						for (size_t n=0;n<rot->GetQtyCoords();++n)
-							rmax = std::max(rmax, std::fabs(rot->GetCoord(2*n+radial)));
-						// the tolerance applies after the transformation, which may scale
-						double scale = 0;
-						for (int c=0;c<3;++c)
-							scale = std::max(scale, std::hypot(transform_matrix[c], transform_matrix[4+c], transform_matrix[8+c]));
-						tol = rmax*scale*(1-cos(PI/iResolution));
-					}
-					// CSXCAD's surface: filled as IsInside() has it, also with holes and notches, and
-					// with the transformation applied
-					std::vector<double> vertices;
-					std::vector<unsigned int> triangles;
-					if (!prim->GetTriangles(vertices, triangles, tol))
-					{
+					// user defined primitives are never drawn
+					if (prim->GetType()!=CSPrimitives::USERDEFINED)
 						std::cerr << "QVTKStructure::RenderGeometry: Warning, can't draw " << prim->GetTypeName() << " (ID: " << prim->GetID() << ")... skipping" << std::endl;
-						break;
-					}
-					vtkPoints *points = vtkPoints::New();
-					for (size_t v=0;v<vertices.size()/3;++v)
-						points->InsertPoint(v,&vertices[3*v]);
-					vtkCellArray *cells = vtkCellArray::New();
-					for (size_t t=0;t<triangles.size();t+=3)
-					{
-						cells->InsertNextCell(3);
-						for (int c=0;c<3;++c)
-							cells->InsertCellPoint(triangles[t+c]);
-					}
-					vtkPolyData* polydata = vtkPolyData::New();
-					polydata->SetPoints(points);
-					polydata->SetPolys(cells);
-					vtkPrims->AddPolyData(polydata,rgb,(double)col.a/255.0);
-					cells->Delete();
-					points->Delete();
-					polydata->Delete();
-					break;
+					continue;
 				}
-				case CSPrimitives::POLYHEDRONREADER:
-				case CSPrimitives::POLYHEDRON:
-				{
-					CSPrimPolyhedron* polyhedron = dynamic_cast<CSPrimPolyhedron*>(prim);
-					vtkCellArray *poly = vtkCellArray::New();
-					vtkPolyData* polydata=vtkPolyData::New();
-					vtkPoints *points = vtkPoints::New();
-					for (unsigned int i=0; i<polyhedron->GetNumVertices();i++)
-						points->InsertPoint(i,polyhedron->GetVertex(i));
-					unsigned int numVertex;
-					int* vertices;
-					for (unsigned int i=0; i<polyhedron->GetNumFaces();++i)
-					{
-						if (polyhedron->GetFaceValid(i)==false)
-							continue;
-						vertices=polyhedron->GetFace(i,numVertex);
-						poly->InsertNextCell(numVertex);
-						for (unsigned int p=0; p<numVertex;++p)
-							poly->InsertCellPoint(vertices[p]);
-					}
-					polydata->SetPoints(points);
-					polydata->SetPolys(poly);
-					vtkPrims->AddPolyData(polydata,rgb,(double)col.a/255.0,transform_matrix);
-					poly->Delete();
-					points->Delete();
-					polydata->Delete();
-					break;
-				}
-//				case CSPrimitives::POLYHEDRONREADER:
-//				{
-//					CSPrimPolyhedronReader* reader = prim->ToPolyhedronReader();
-//					double center[]={0,0,0};
-//					vtkPrims->AddSTLObject(reader->GetFilename().c_str(),center,rgb,(double)col.a/255.0,transform_matrix);
-//					break;
-//				}
-				case CSPrimitives::CURVE:
-				case CSPrimitives::WIRE:
-				{
-					CSPrimCurve* curve = NULL;
-					if (prim->GetType()==CSPrimitives::CURVE)
-						curve = prim->ToCurve();
-					else
-						curve = prim->ToWire();
-
-					unsigned int nrP = (unsigned int)curve->GetNumberOfPoints();
-					double* dCoords = new double[3*nrP];
-					double xyz[3];
-					bool isCurve = (prim->GetType()==CSPrimitives::CURVE);
-					for (unsigned int n=0;n<nrP;++n)
-					{
-						curve->GetPoint(n,xyz,CARTESIAN,isCurve);
-						dCoords[0*nrP+n] = xyz[0];
-						dCoords[1*nrP+n] = xyz[1];
-						dCoords[2*nrP+n] = xyz[2];
-					}
-					if (isCurve)
-						vtkPrims->AddLinePoly(dCoords,nrP,1,rgb,(double)col.a/255.0);
-					else
-					{
-						CSPrimWire* wire = prim->ToWire();
-						vtkPrims->AddTubePoly(dCoords,nrP,wire->GetWireRadius(),rgb,(double)col.a/255.0,8,transform_matrix);
-					}
-					delete[] dCoords; dCoords=NULL;
-					break;
-				}
-				}
+				vtkPoints *points = vtkPoints::New();
+				for (size_t v=0;v<vertices.size()/3;++v)
+					points->InsertPoint(v,&vertices[3*v]);
+				vtkCellArray *polyCells = Cells(triangles, 3);
+				vtkCellArray *lineCells = Cells(lines, 2);
+				vtkCellArray *vertCells = Cells(verts, 1);
+				vtkPolyData* polydata = vtkPolyData::New();
+				polydata->SetPoints(points);
+				polydata->SetPolys(polyCells);
+				polydata->SetLines(lineCells);
+				polydata->SetVerts(vertCells);
+				vtkActor* actor = vtkPrims->AddPolyData(polydata,rgb,(double)col.a/255.0);
+				actor->GetProperty()->SetPointSize(5);   // a single pixel is hard to see
+				polyCells->Delete();
+				lineCells->Delete();
+				vertCells->Delete();
+				points->Delete();
+				polydata->Delete();
 			}
 		}
 	}

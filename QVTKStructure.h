@@ -126,8 +126,6 @@ protected:
 	vtkActor* ActorGridPlane[3];
 	int GridOpacity; //remember the grid opacity
 
-	int iResolution;
-
 	typedef struct
 	{
 		VTKPrimitives* vtk_model;
