@@ -600,40 +600,48 @@ void QVTKStructure::RenderGeometry()
 				case CSPrimitives::LINPOLY:
 				case CSPrimitives::ROTPOLY:
 				{
-					CSPrimPolygon* poly = NULL;
-					if (prim->GetType()==CSPrimitives::POLYGON)
-						poly = prim->ToPolygon();
-					else if (prim->GetType()==CSPrimitives::LINPOLY)
-						poly = prim->ToLinPoly();
-					else if (prim->GetType()==CSPrimitives::ROTPOLY)
-						poly = prim->ToRotPoly();
-					int normDir = poly->GetNormDir();
-					double elev = poly->GetElevation();
-					int nP = (normDir+1)%3;
-					int nPP = (normDir+2)%3;
-					int nrPts = static_cast<int>(poly->GetQtyCoords());
-					double* dCoords = new double[3*nrPts];
-					for (int n=0;n<nrPts;++n)
-					{
-						dCoords[normDir*nrPts + n] = elev;
-						dCoords[nP*nrPts + n] = poly->GetCoord(2*n);
-						dCoords[nPP*nrPts + n] = poly->GetCoord(2*n+1);
-					}
-					double dVector[6] = {0,0,0,0,0,0};
-					if (prim->GetType()==CSPrimitives::POLYGON)
-						vtkPrims->AddClosedPoly(dCoords,nrPts,dVector,rgb,(double)col.a/255.0,transform_matrix);
-					if (prim->GetType()==CSPrimitives::LINPOLY)
-					{
-						dVector[normDir] = prim->ToLinPoly()->GetLength();
-						vtkPrims->AddClosedPoly(dCoords,nrPts,dVector,rgb,(double)col.a/255.0,transform_matrix);
-					}
+					// only a rotational polygon is curved: iResolution segments per turn at its largest radius
+					double tol = 0;
 					if (prim->GetType()==CSPrimitives::ROTPOLY)
 					{
-						dVector[2*prim->ToRotPoly()->GetRotAxisDir()+1]=1;
-						double angles[2] = {prim->ToRotPoly()->GetAngle(0)*180/PI,prim->ToRotPoly()->GetAngle(1)*180/PI};
-						vtkPrims->AddRotationalPoly(dCoords,nrPts,dVector,angles,rgb,(double)col.a/255.0,32,transform_matrix);
+						CSPrimRotPoly* rot = prim->ToRotPoly();
+						// the profile coordinate square to the rotation axis
+						int radial = (rot->GetRotAxisDir()==(rot->GetNormDir()+1)%3) ? 1 : 0;
+						double rmax = 0;
+						for (size_t n=0;n<rot->GetQtyCoords();++n)
+							rmax = std::max(rmax, std::fabs(rot->GetCoord(2*n+radial)));
+						// the tolerance applies after the transformation, which may scale
+						double scale = 0;
+						for (int c=0;c<3;++c)
+							scale = std::max(scale, std::hypot(transform_matrix[c], transform_matrix[4+c], transform_matrix[8+c]));
+						tol = rmax*scale*(1-cos(PI/iResolution));
 					}
-					delete[] dCoords; dCoords=NULL;
+					// CSXCAD's surface: filled as IsInside() has it, also with holes and notches, and
+					// with the transformation applied
+					std::vector<double> vertices;
+					std::vector<unsigned int> triangles;
+					if (!prim->GetTriangles(vertices, triangles, tol))
+					{
+						std::cerr << "QVTKStructure::RenderGeometry: Warning, can't draw " << prim->GetTypeName() << " (ID: " << prim->GetID() << ")... skipping" << std::endl;
+						break;
+					}
+					vtkPoints *points = vtkPoints::New();
+					for (size_t v=0;v<vertices.size()/3;++v)
+						points->InsertPoint(v,&vertices[3*v]);
+					vtkCellArray *cells = vtkCellArray::New();
+					for (size_t t=0;t<triangles.size();t+=3)
+					{
+						cells->InsertNextCell(3);
+						for (int c=0;c<3;++c)
+							cells->InsertCellPoint(triangles[t+c]);
+					}
+					vtkPolyData* polydata = vtkPolyData::New();
+					polydata->SetPoints(points);
+					polydata->SetPolys(cells);
+					vtkPrims->AddPolyData(polydata,rgb,(double)col.a/255.0);
+					cells->Delete();
+					points->Delete();
+					polydata->Delete();
 					break;
 				}
 				case CSPrimitives::POLYHEDRONREADER:
